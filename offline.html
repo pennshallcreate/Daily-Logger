@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; script-src 'sha256-A3q+wm3L5hWlnwThzQhko0rTUKyK6O6dbyfhxEStgtA='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'">
+<meta name="theme-color" content="#f8f7ef">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Daily Logger</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--pine:#14493e;--ink:#163831;--muted:#536860;--edge:#d5dfd7;--paper:#fffef9;--mint:#dfefe4}
+body{margin:0;background:#f8f7ef;color:var(--ink);font:16px/1.45 system-ui,-apple-system,sans-serif;-webkit-tap-highlight-color:transparent}
+main{margin:auto;max-width:542px;padding:max(18px,env(safe-area-inset-top)) 16px max(25px,env(safe-area-inset-bottom))}
+header,.brand,nav,#lock,.row,.secret,.date,.habit,.line,footer{display:flex;align-items:center}
+header,.row,.habit,.line{justify-content:space-between;gap:12px}
+header{min-height:46px;margin-bottom:15px}
+.brand{font-weight:730;letter-spacing:-.8px;font-size:21px;gap:10px}
+[hidden]{display:none!important}
+#gate,.panel{overflow:hidden;background:var(--paper);border:1px solid var(--edge);border-radius:24px;box-shadow:0 7px 24px #203b3210}
+.land{display:block;width:100%}
+.pad,.panel{padding:clamp(17px,5vw,28px)}
+.eyebrow,h2{font-size:11px;font-weight:760;letter-spacing:1.65px;color:#356657;text-transform:uppercase}
+h1{font:normal clamp(30px,8vw,39px)/1.14 Georgia,serif;letter-spacing:-1.1px;margin:7px 0 10px}
+h2{margin:0 0 17px}
+p{font-size:14px;color:var(--muted);margin:0 0 18px;line-height:1.55}
+label,.habit,.line{font-size:14px;font-weight:620}
+label{display:block;margin-bottom:6px}
+input,button,select,textarea{min-width:0;font:inherit;font-size:16px;color:var(--ink);border-radius:12px}
+input,select,textarea{display:block;max-width:100%;width:100%;padding:12px;background:white;border:1px solid #bccbc1;min-height:48px;margin:6px 0 14px;font-weight:450}
+button{cursor:pointer;border:0;min-height:44px;padding:8px 14px;background:var(--mint);color:var(--pine);font-size:14px;font-weight:650}
+button:active{transform:translateY(1px)}
+:focus-visible{outline:3px solid #bd671b;outline-offset:2px}
+button:disabled{opacity:.55;cursor:default}
+.secret{position:relative;margin:0 0 14px}
+.secret input{margin:0;padding-right:75px}
+#reveal{position:absolute;right:4px;background:none;font-size:13px}
+.primary{width:100%;background:var(--pine);color:white;min-height:52px;font-size:16px;margin-top:6px}
+.link{display:block;margin:9px auto -6px;background:none}
+.error,#notice.bad{color:#942f1c}
+.error:empty,#notice:empty{display:none}
+footer{font-size:12px;color:var(--muted);justify-content:center;gap:8px;margin:18px 0}
+footer span{background:#488267;border-radius:50%;height:7px;width:7px}
+#lock{gap:6px;background:transparent;border:1px solid var(--edge)}
+nav{padding:4px;background:#e6ebe1;border-radius:15px;margin-bottom:22px}
+nav button{flex:1;background:transparent;padding:7px 0}
+nav .active{background:var(--paper);box-shadow:0 2px 5px #173a3114}
+.date{gap:8px;margin:14px 0}
+.date input{flex:1;width:0;min-height:46px;margin:0;text-align:center;appearance:none}
+.date button{width:46px;font-size:21px;padding:0}
+.panel{margin:14px 0;border-radius:19px;padding:20px}
+.row label{flex:1;min-width:0}
+.row input{margin-bottom:4px}
+input[type=range]{accent-color:var(--pine);padding:0;border:none;background:transparent;margin:0 0 6px;min-height:36px}
+output{font-size:16px;font-weight:720;color:var(--pine)}
+.habit{padding:10px 0;margin:0;border-top:1px solid var(--edge)}
+.habit input{margin:0;width:25px;min-height:25px;accent-color:var(--pine)}
+textarea{resize:vertical;min-height:102px}
+#notice{margin:12px;text-align:center;color:var(--pine);font-weight:650}
+.entry{display:block;width:100%;text-align:left;margin:9px 0;background:var(--paper);border:1px solid var(--edge);padding:15px}
+small{display:block;color:var(--muted);margin-top:4px;font-size:13px;font-weight:450}
+#view .panel>:last-child{margin-bottom:0}
+@media(min-width:650px){main{padding-top:4vh}body{background:radial-gradient(ellipse at top,#e1eee3,transparent 65%),#f8f7ef}}
+
+</style>
+</head>
+<body>
+<main>
+<header><div class="brand"><svg width="35" height="35" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="17" fill="#14493e"/><circle cx="32" cy="29" r="13" fill="#ffbc78"/><path d="M11 35h42M17 42h30M25 49h14" stroke="#14493e" stroke-width="7"/><path d="M12 35h40M18 42h28M26 49h12" stroke="#fff9dc" stroke-width="3" stroke-linecap="round"/></svg>Daily Logger</div>
+<button type="button" id="lock" hidden><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Lock</button></header>
+<section id="gate">
+<svg class="land" viewBox="0 0 520 186" aria-hidden="true">
+<defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#abd5cb"/><stop offset=".8" stop-color="#ffe0aa"/></linearGradient>
+<linearGradient id="water" x2="0" y2="1"><stop stop-color="#a2cebc"/><stop offset="1" stop-color="#367771"/></linearGradient>
+<path id="pine" d="M0 0l-4 12 2-1-6 12 4-2-7 13 6-2-9 14 12-3v8h4v-8l12 3-9-14 6 2-7-13 4 2-6-12 2 1Z"/></defs>
+<path fill="url(#sky)" d="M0 0h520v186H0z"/>
+<circle cx="319" cy="79" r="47" fill="#ffedb5"/>
+<circle cx="319" cy="79" r="39" fill="#ffad68"/>
+<path fill="#fff1cf" d="M31 45h110q-4-6-22-5-13-16-33 0-17-4-55 5M368 32h110q-23-3-34-4-9-9-30 0-12-3-46 4"/>
+<path fill="#83aaa0" d="M0 89L73 54l16 5 24-11 57 33 35-10 37 17 20-6 52 20 58-32 25 5 29-18 42 13 52-25v80H0Z"/>
+<path fill="#50887e" d="M0 61l29-3 62 30 62-14 95 35 36-8 44 10 55-25 21 6 69-30 47 14v52H0Z"/>
+<path fill="url(#water)" d="M0 115h520v71H0z"/>
+<path fill="#fbe2a2" d="M277 115h83l-8 4-63 1zm12 9h61l-25 3h-24zm13 7h31l-11 2h-16zm-9 6h42l-18 3zm10 9h23l-14 3zm4 12h17l-12 2z"/>
+<path d="M0 76q51-1 114 29 32-7 121 10l25 3H0zm520-9q-42 2-86 30l-70 18h156z" fill="#296459"/>
+<path stroke="#d7e4c5" stroke-linecap="round" stroke-width="2" d="M127 125h56m34 3h35m-87 11h37m-11 11h72m-13 9h19m91-27h51m-70 12h22m-31 24h19"/>
+<g fill="#153f38"><path d="M0 95q43 30 114 37t108 54H0zm520 4q-29 23-83 34t-86 53h169z"/><use href="#pine" transform="translate(1 18) scale(2.1)"/><use href="#pine" transform="translate(29 43) scale(1.68)"/><use href="#pine" transform="translate(53 70) scale(1.3)"/><use href="#pine" transform="translate(76 59) scale(1.66)"/><use href="#pine" transform="translate(100 92) scale(1)"/><use href="#pine" transform="translate(121 103) scale(0.8)"/><use href="#pine" transform="translate(139 117) scale(0.65)"/><use href="#pine" transform="translate(157 118) scale(0.8)"/><use href="#pine" transform="translate(173 141) scale(0.55)"/><use href="#pine" transform="translate(358 161) scale(0.42)"/><use href="#pine" transform="translate(386 133) scale(0.65)"/><use href="#pine" transform="translate(401 114) scale(0.81)"/><use href="#pine" transform="translate(424 82) scale(1.25)"/><use href="#pine" transform="translate(444 92) scale(1.1)"/><use href="#pine" transform="translate(461 52) scale(1.77)"/><use href="#pine" transform="translate(492 36) scale(2.1)"/><use href="#pine" transform="translate(517 62) scale(1.6)"/></g>
+<path d="M197 45q6-1 10 4 3-6 9-7m13-14q4-1 8 3 2-5 6-5m-67 4q4-2 7 2 2-4 6-5" fill="none" stroke="#214f46" stroke-linecap="round" stroke-width="2"/>
+</svg>
+<div class="pad">
+<div class="eyebrow" id="tag">PRIVATE JOURNAL</div>
+<h1 id="title">Set your password</h1>
+<p id="intro">Your entries stay encrypted in this browser. Use a unique passphrase of at least 15 characters. There’s no password reset.</p>
+<form id="auth" autocomplete="off">
+<label id="fileLabel" hidden>Encrypted backup<input id="file" type="file" accept=".vault,application/octet-stream"></label>
+<label for="pass">Password</label><div class="secret"><input required type="password" id="pass" maxlength="256" autocomplete="new-password"><button type="button" id="reveal">Show</button></div>
+<label id="repeat">Confirm password<input type="password" id="confirmPass" maxlength="256" autocomplete="new-password"></label>
+<p class="error" role="alert" id="problem"></p>
+<button id="enter" class="primary" disabled>Create journal</button>
+</form>
+<button id="restore" class="link" hidden>Restore from backup</button>
+<noscript>JavaScript is required for on-device encryption.</noscript>
+</div></section>
+<section id="journal" hidden>
+<nav><button id="check">Check-in</button><button id="past">History</button><button id="safe">Backup</button></nav>
+<div id="view"></div>
+<p id="notice" role="status"></p>
+</section>
+<footer><span></span> Encrypted on this device</footer>
+</main>
+<script>'use strict';
+(() => {
+const $ = id => document.getElementById(id), storageKey = 'daily-logger.v1';
+const bytes = n => crypto.getRandomValues(new Uint8Array(n));
+const encode = data => {
+  let result = '';
+  for (const x of data) result += String.fromCharCode(x);
+  return btoa(result);
+};
+const decode = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const encoder = new TextEncoder();
+const read = () => localStorage.getItem(storageKey);
+let key, salt, snapshot, entries, generation = 0, restoring = false, timer, deadline;
+let date, dirty = false, saving = false;
+const ratings = {happiness:'Happiness',energy:'Energy',stress:'Stress',sleep_quality:'Sleep quality'};
+const loads = ['None','Light','Moderate','Heavy'];
+function today() {
+  const parts = new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
+  const value = name => parts.find(p=>p.type===name).value;
+  return [value('year'), value('month'), value('day')].join('-');
+}
+function validDate(d) {
+  return /^\d{4}-\d{2}-\d{2}$/.test(d) && new Date(d+'T12:00Z').toISOString().slice(0,10)===d;
+}
+function validate(data) {
+  if (!data || Array.isArray(data) || typeof data !== 'object') throw Error();
+  for (const [d,e] of Object.entries(data)) {
+    if (!validDate(d) || !loads.includes(e.workload) || typeof e.notes !== 'string' ||
+        typeof e.workout_type !== 'string' || !['gym','studied','bible_read'].every(k=>typeof e[k]==='boolean') ||
+        !Object.keys(ratings).every(k=>e[k]>=1 && e[k]<=10 && Number.isInteger(e[k]*2)) ||
+        !['learning_min','workout_min','hobby_min','sleep_min'].every(k=>Number.isInteger(e[k]) && e[k]>=0 && e[k]<=1440)) throw Error();
+  }
+  return data;
+}
+async function derive(password,s) {
+  const base = await crypto.subtle.importKey('raw',encoder.encode(password),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:s,iterations:600000},base,
+    {name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+}
+async function seal(k,s,data) {
+  const iv = bytes(12);
+  const encrypted = await crypto.subtle.encrypt({name:'AES-GCM',iv},k,encoder.encode(JSON.stringify(validate(data))));
+  return JSON.stringify({version:1,salt:encode(s),iv:encode(iv),data:encode(new Uint8Array(encrypted))});
+}
+async function unseal(raw,password) {
+  const v = JSON.parse(raw), s = decode(v.salt), iv = decode(v.iv);
+  if (v.version!==1 || s.length!==16 || iv.length!==12) throw Error();
+  const k = await derive(password,s);
+  const plain = await crypto.subtle.decrypt({name:'AES-GCM',iv},k,decode(v.data));
+  return [k,s,validate(JSON.parse(new TextDecoder().decode(plain)))];
+}
+function gate(message='') {
+  generation++;
+  clearTimeout(timer);
+  key = salt = entries = snapshot = date = null;
+  dirty = saving = false;
+  $('view').replaceChildren();
+  $('journal').hidden = $('lock').hidden = true;
+  $('notice').textContent = '';
+  $('gate').hidden = false;
+  $('auth').reset();
+  $('pass').type = $('confirmPass').type = 'password';
+  $('reveal').textContent = 'Show';
+  $('enter').disabled = true;
+  if (!window.isSecureContext || !crypto.subtle || window.top!==window.self) {
+    $('problem').textContent = 'Open the app directly in a secure browser with Web Crypto support.';
+    return;
+  }
+  try {snapshot = read()} catch {
+    $('problem').textContent = 'Storage unavailable. Allow browser storage to use this journal.';
+    return;
+  }
+  if (snapshot!==null) restoring = false;
+  const create = snapshot===null && !restoring;
+  $('fileLabel').hidden = !restoring;
+  $('file').required = restoring;
+  $('repeat').hidden = !create;
+  $('confirmPass').required = create;
+  $('pass').minLength = create ? 15 : 1;
+  $('pass').autocomplete = create ? 'new-password' : 'current-password';
+  $('restore').hidden = snapshot!==null;
+  $('restore').textContent = restoring ? 'Back to setup' : 'Restore from backup';
+  $('title').textContent = restoring ? 'Restore your journal' : create ? 'Set your password' : 'Welcome back';
+  $('intro').textContent = restoring ? 'Choose a .vault file and enter its original password.' : create ?
+    'Your entries stay encrypted in this browser. Use a unique passphrase of at least 15 characters. There’s no password reset.' :
+    'Enter your password to unlock your journal on this device.';
+  $('enter').textContent = restoring ? 'Restore journal' : create ? 'Create journal' : 'Unlock journal';
+  $('problem').textContent = message;
+  $('enter').disabled = false;
+}
+$('restore').onclick = () => {restoring = !restoring; gate()};
+$('reveal').onclick = () => {
+  const show = $('pass').type==='password';
+  $('pass').type = $('confirmPass').type = show?'text':'password';
+  $('reveal').textContent = show?'Hide':'Show';
+};
+$('auth').onsubmit = async event => {
+  event.preventDefault();
+  if ($('enter').disabled) return;
+  const g = generation, password = $('pass').value, create = !restoring && snapshot===null;
+  if (create && (password.trim().length < 15 || password !== $('confirmPass').value)) {
+    $('problem').textContent = 'Use at least 15 characters and enter the same password twice.';
+    return;
+  }
+  $('problem').textContent = '';
+  $('enter').disabled = true;
+  let k,s,data,raw = snapshot;
+  try {
+    if (restoring) {
+      const file = $('file').files[0];
+      if (!file || file.size > 6000000) throw Error();
+      raw = await file.text();
+    }
+    if (create) {
+      s = bytes(16);
+      k = await derive(password,s);
+      data = {};
+    } else [k,s,data] = await unseal(raw,password);
+    if (snapshot===null) raw = await seal(k,s,data);
+  } catch {
+    if (generation===g) {
+      $('problem').textContent = create ? 'Encryption unavailable in this browser.' : 'Wrong password or damaged journal.';
+      $('pass').value = '';
+      $('enter').disabled = false;
+    }
+    return;
+  }
+  if (g!==generation || document.hidden) return;
+  try {
+    if (read()!==snapshot) return gate('Journal changed in another tab. Unlock again.');
+    if (snapshot===null) localStorage.setItem(storageKey,raw);
+  } catch {return gate('Unable to save. Check available browser storage.')}
+  key=k; salt=s; entries=data; snapshot=raw; restoring=false;
+  $('auth').reset();
+  $('gate').hidden = true;
+  $('journal').hidden = $('lock').hidden = false;
+  touch();
+  checkin(today());
+};
+function touch() {
+  if (!key) return;
+  if (deadline && Date.now()>=deadline) return lock();
+  clearTimeout(timer);
+  deadline = Date.now()+120000;
+  timer = setTimeout(lock,120000);
+}
+function lock() {
+  deadline = 0;
+  restoring = false;
+  gate(dirty ? 'Locked. Unsaved changes were discarded.' : '');
+}
+$('lock').onclick = lock;
+for (const name of ['keydown','pointerdown','input','scroll']) addEventListener(name,touch,{passive:true});
+document.addEventListener('visibilitychange',()=>{if(document.hidden && (key || $('pass').value || $('confirmPass').value)) lock()});
+addEventListener('pagehide',lock);
+addEventListener('storage',e=>{if(e.key===storageKey || e.key===null) lock()});
+function note(msg='',bad=false) {
+  $('notice').textContent=msg;
+  $('notice').className=bad?'bad':'';
+}
+function change(tab) {
+  if (!key || saving || (dirty && !confirm('Discard unsaved changes?'))) return false;
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.id===tab));
+  dirty=false;
+  note();
+  window.scrollTo(0,0);
+  return true;
+}
+function title(d) {
+  return new Date(d+'T12:00Z').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric',timeZone:'UTC'});
+}
+function checkin(d) {
+  if (!validDate(d) || d>today() || !change('check')) return;
+  date=d;
+  const e=entries[d] || {};
+  const num=(id,label,value,max=1440)=>`<label>${label}<input id="${id}" type="number" min="0" max="${max}" inputmode="numeric" required value="${value}"></label>`;
+  const toggle=(id,label)=>`<label class="habit">${label}<input type="checkbox" id="${id}" ${e[id]?'checked':''}></label>`;
+  $('view').innerHTML=`
+    <div class="eyebrow">${entries[d]?'EDIT ENTRY':'NEW ENTRY'} · EASTERN TIME</div>
+    <h1>${d===today()?'How was today?':title(d)}</h1>
+    <div class="date"><button id="prev" aria-label="Previous day">‹</button>
+      <input type="date" aria-label="Entry date" id="day" max="${today()}" value="${d}">
+      <button id="next" aria-label="Next day" ${d===today()?'disabled':''}>›</button></div>
+    <form id="log" autocomplete="off">
+    <div class="panel"><h2>Daily ratings · 1 to 10</h2>
+    ${Object.entries(ratings).map(([id,label])=>`<label for="${id}" class="line">${label}<output id="${id}Value">${e[id]??5}</output></label>
+      <input type="range" id="${id}" min="1" max="10" step="0.5" value="${e[id]??5}">`).join('')}
+    <label>Workload<select id="workload">${loads.map(v=>`<option ${v===(e.workload||'Moderate')?'selected':''}>${v}</option>`).join('')}</select></label></div>
+    <div class="panel"><h2>Last night’s sleep</h2><div class="row">${num('hours','Hours',e.sleep_min===undefined?'':Math.floor(e.sleep_min/60),24)}${num('minutes','Minutes',(e.sleep_min||0)%60,59)}</div></div>
+    <div class="panel"><h2>Time & habits</h2>
+    <div class="row">${num('learning_min','Learning (min)',e.learning_min||0)}${num('hobby_min','Hobbies (min)',e.hobby_min||0)}</div>
+    <p>Count time outside school and the gym.</p>
+    ${toggle('studied','Studied')}${toggle('bible_read','Read the Bible')}${toggle('gym','Worked out')}
+    <div id="training" ${e.gym?'':'hidden'}>${num('workout_min','Workout (min)',e.workout_min||0)}
+    <label>Workout type<input id="workout_type" maxlength="100" spellcheck="false"></label></div></div>
+    <div class="panel"><label>Notes (optional)<textarea id="notes" maxlength="2500" spellcheck="false" autocorrect="off" placeholder="What stood out today?"></textarea></label></div>
+    <button class="primary" id="save">${entries[d]?'Update entry':'Save entry'}</button></form>`;
+  $('notes').value=e.notes||'';
+  $('workout_type').value=e.workout_type||'';
+  $('gym').onchange=()=>{$('training').hidden=!$('gym').checked; $('workout_min').disabled=!$('gym').checked};
+  $('gym').onchange();
+  $('log').oninput=event=>{
+    dirty=true;note();
+    const el=event.target;
+    if (el.type==='range') $(el.id+'Value').textContent=el.value;
+  };
+  $('day').onchange=event=>{const next=event.target.value;event.target.value=date;checkin(next)};
+  for (const [id,n] of [['prev',-1],['next',1]]) $(id).onclick=()=>checkin(new Date(Date.parse(date+'T12:00Z')+n*86400000).toISOString().slice(0,10));
+  $('log').onsubmit=save;
+}
+async function save(event) {
+  event.preventDefault();
+  if (!key || saving) return;
+  const g=generation;
+  const sleep_min=Number($('hours').value)*60+Number($('minutes').value);
+  if (sleep_min>1440) return note('Sleep cannot exceed 24 hours.',true);
+  const e={sleep_min,workload:$('workload').value,notes:$('notes').value};
+  for (const id of ['gym','studied','bible_read']) e[id]=$(id).checked;
+  for (const id of [...Object.keys(ratings),'learning_min','hobby_min']) e[id]=Number($(id).value);
+  e.workout_type=e.gym?$('workout_type').value:'';
+  e.workout_min=e.gym?Number($('workout_min').value):0;
+  const updated={...entries,[date]:e};
+  saving=true;
+  $('log').inert=true;
+  try {
+    const raw=await seal(key,salt,updated);
+    if (generation!==g) return;
+    if (read()!==snapshot) return lock();
+    localStorage.setItem(storageKey,raw);
+    snapshot=raw;entries=updated;dirty=false;
+    $('save').textContent='Update entry';
+    document.querySelector('#view .eyebrow').textContent='EDIT ENTRY · EASTERN TIME';
+    note('Saved and encrypted · '+title(date));
+  } catch {if(generation===g) note('Could not save. Check browser storage and retry.',true)}
+  finally {if (generation===g) {saving=false;$('log').inert=false}}
+}
+$('check').onclick=()=>checkin(today());
+$('past').onclick=()=>{
+  if (!change('past')) return;
+  const dates=Object.keys(entries).sort().reverse();
+  $('view').innerHTML='<h1>History</h1><p>'+(dates.length ? 'Select a day to review or edit it.' : 'Your first saved check-in will appear here.')+'</p>';
+  for(const d of dates) {
+    const b=document.createElement('button'), line=document.createElement('small'), e=entries[d];
+    b.className='entry'; b.textContent=title(d);
+    line.textContent='Happiness '+e.happiness+'/10  ·  Sleep '+Math.floor(e.sleep_min/60)+'h '+e.sleep_min%60+'m';
+    b.append(line);b.onclick=()=>checkin(d);$('view').append(b);
+  }
+};
+$('safe').onclick=()=>{
+  if (!change('safe')) return;
+  $('view').innerHTML=`<h1>Encrypted backup</h1><div class="panel">
+  <h2>Keep a separate copy</h2><p>Clearing site data or losing this device can erase your journal. Save a backup somewhere private. It uses your current password.</p>
+  <button id="export" class="primary">Download backup</button></div>
+  <div class="panel"><h2>On another device</h2><p>Choose Restore from backup on the setup screen, select your .vault file and enter the original password. There is no cloud sync or password recovery.</p></div>
+  <div class="panel"><h2>Privacy</h2><p>Save before switching apps. The journal locks when hidden or after two minutes of inactivity. Unsaved changes are cleared.</p>
+  <p>Entries stay in this browser. When using a hosted copy, the host can see your IP when it serves files or checks for updates.</p></div>`;
+  $('export').onclick=()=>{
+    const url=URL.createObjectURL(new Blob([snapshot],{type:'application/octet-stream'}));
+    const a=document.createElement('a'); a.href=url; a.download='daily-logger-'+today()+'.vault';
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),60000);
+  };
+};
+gate();
+})();
+</script>
+</body></html>
