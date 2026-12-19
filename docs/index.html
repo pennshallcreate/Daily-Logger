@@ -1,0 +1,803 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#000000">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-+bipmckTLBybOZEZ2WSTDsfgtIfnGbAvWxxj1UvYUcw='; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<title>Daymark · Skill calendar</title>
+<meta name="referrer" content="no-referrer">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Daymark">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="robots" content="noindex,nofollow">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="./touch.png">
+<link rel="icon" href="./icon.png">
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--muted:#a2a2aa;--dim:#85858e;--line:#242426;--off:#303034}
+body{margin:0;background:#000;color:#fafafa;font:15px/1.4 "Segoe UI",system-ui,sans-serif;-webkit-tap-highlight-color:transparent;font-variant-numeric:tabular-nums}
+button,input{font:inherit;color:inherit}
+button{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;background:none;padding:0;cursor:pointer;font-weight:560;transition:background .14s,color .14s;touch-action:manipulation}
+button:active{transform:translateY(1px)}
+button:focus-visible,input:focus-visible,#plot:focus-visible{outline:2px solid white;outline-offset:3px}
+svg{width:18px;height:18px;display:block;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+[hidden]{display:none!important}
+h1,h2,p{margin:0}
+main{width:min(1110px,90%);margin:auto;padding:clamp(28px,5.2vh,62px) 0 40px}
+.row,.metrics,.tools,.legend,.hint,.name,.legend span,.item,.value{display:flex;align-items:center;gap:10px}
+.row,.item{justify-content:space-between}
+.top{align-items:flex-start}
+.metrics{gap:clamp(28px,5vw,72px);align-items:flex-end}
+.metric{color:#adadb5;font-weight:500;font-size:14px;letter-spacing:.05px}
+.metric strong{display:block;font-weight:560;font-size:clamp(38px,4.6vw,63px);line-height:1.12;letter-spacing:-.065em;color:white;margin:3px 0 0 -2px}
+.metric:nth-child(2) strong{color:#b3b3ba}
+.metric small{font-size:.63em;letter-spacing:-.04em;font-weight:485;margin-left:3px}
+.tools{gap:25px;margin-top:8px;font-size:14px}
+.light{color:#b2b2b8;min-height:42px}
+.light:hover{color:white}
+.primary{color:#080808;background:#fafafa;min-height:43px;border-radius:24px;padding:0 19px;font-weight:640;white-space:nowrap}
+.primary:hover{background:#d5d5d5}
+.round{width:35px;height:35px;border-radius:10px;color:#919198;flex-shrink:0}
+.round:hover{color:white;background:#1b1b1e}
+#plot{width:100%;height:clamp(209px,28vh,295px);margin:18px 0 25px;position:relative;touch-action:pan-y;cursor:crosshair}
+#chart{height:100%;width:100%;overflow:visible;stroke:none;fill:none}
+#chart text{fill:#9999a0;font-size:12px;font-weight:450;letter-spacing:.1px}
+#tip{position:absolute;top:3px;z-index:4;cursor:auto;background:rgba(22,22,24,.985);border:1px solid #36363a;box-shadow:0 10px 36px #0009;border-radius:15px;padding:14px 16px;width:min(290px,100%);font-size:13px;touch-action:pan-y;max-height:min(330px,56vh);overflow:auto;overscroll-behavior:contain}
+#tip .row{font-weight:600;font-size:14px}
+#tip .row strong{font-size:18px}
+#tip .total{margin:2px 0 6px;padding:0 0 11px;color:#b2b2ba;border-bottom:1px solid #343438}
+.item{gap:7px;padding:5px 0}
+.item b{font-weight:500;overflow-wrap:anywhere;flex:1}
+.item small{color:#aaaab2;font-size:12px}
+.item .score{white-space:nowrap;font-weight:600}
+.item i{width:9px;height:9px;border-radius:3px;flex-shrink:0}
+.divider{border-top:1px solid var(--line);padding-top:23px;margin-bottom:27px;gap:8px}
+h1{font-size:22px;font-weight:620;letter-spacing:-.65px}
+#range{font-size:13px;color:var(--muted);font-weight:450;vertical-align:middle;letter-spacing:0;margin-left:10px}
+.legend{gap:18px;font-size:13px;color:#b2b2ba}
+.legend span{gap:7px}
+.dot{width:13px;height:13px;border-radius:3px;background:var(--off);display:block;flex-shrink:0}
+.half{background:var(--half,#858589)}
+.full{background:var(--c,#f4f4f4)}
+.board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:29px clamp(24px,3.6vw,50px)}
+article{min-width:0;container-type:inline-size;--half:color-mix(in srgb,var(--c) 51%,black)}
+.name{min-width:0;gap:9px}
+.name svg{color:var(--c);height:20px;width:20px}
+.name h2{font-weight:600;letter-spacing:-.35px;font-size:16px;overflow-wrap:anywhere}
+.details{--cell:clamp(8px,calc(7.14cqw - 10.65px),12px);--gap:2px;display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px}
+.heat,.calendar{display:flex;gap:7px;align-items:start}
+.week,.weeks{display:grid;gap:var(--gap);grid-template-rows:repeat(7,var(--cell));grid-auto-flow:column;grid-auto-columns:var(--cell)}
+.week{font-size:10px;color:#95959b;text-align:center;line-height:var(--cell);grid-auto-columns:12px}
+.day{border-radius:2.5px;background:var(--off)}
+.day.on{background:var(--c)}
+.day.partial{background:var(--half)}
+.day.before{background:#101011;box-shadow:inset 0 0 0 1px #202023}
+.day.today{outline:1px solid white;outline-offset:1px}
+.day:hover{outline:1px solid white;outline-offset:1px}
+.controls{flex:1;max-width:100px;min-width:80px}
+.round.edit{width:auto;padding:0 4px 0 8px;gap:10px}
+.edit svg{width:15px;height:15px}
+.weight{font-size:12px;color:var(--muted);font-weight:450}
+.weight b{color:#e9e9ee;font-weight:560}
+.choices{display:grid;gap:2px}
+.choices button{padding:0 8px;border-radius:7px;justify-content:flex-start;font-size:13px;font-weight:520;height:31px;color:#babac1;gap:7px}
+.choices .dot{width:11px;height:11px}
+.choices button:hover{background:#141414;color:white}
+.choices button[aria-pressed=true]{background:#1c1c1f;color:white}
+.choices svg{margin-left:auto;width:13px;stroke-width:2.2}
+.choices button[aria-pressed=false] svg{visibility:hidden}
+.footer{border-top:1px solid var(--line);margin-top:35px;padding-top:17px;flex-wrap:wrap;color:var(--dim);font-size:12px}
+.hint{gap:6px}
+.hint svg{width:14px;height:14px}
+.banner{background:#191919;color:#ddd;padding:11px 15px;border-radius:11px;margin-bottom:20px;font-size:14px}
+#warning,#message,#remove{color:#ff9a9a}
+.empty{grid-column:1/-1;text-align:center;padding:30px 10px;color:var(--muted)}
+dialog{padding:24px;border-radius:20px;border:1px solid #333338;width:min(390px,93vw);background:#151517;color:#fff;box-shadow:0 24px 90px #0009}
+dialog::backdrop{background:#000b;backdrop-filter:blur(4px)}
+dialog h2{font-weight:600;font-size:23px;letter-spacing:-.7px;overflow-wrap:anywhere}
+label,legend{font-weight:540;display:block;font-size:14px;margin:19px 0 7px;padding:0}
+input[type=text],input[type=number]{width:100%;padding:11px 13px;font-size:16px;border-radius:10px;border:1px solid #38383b;background:#090909}
+dialog p{color:#aaaab1;font-size:13px;margin:8px 0 14px}
+fieldset{border:0;padding:0;margin:20px 0 24px;min-width:0}
+#palette{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;padding:5px}
+.swatch{width:29px;height:29px;border-radius:50%;background:var(--c);margin:0;cursor:pointer;display:grid;place-items:center;position:relative}
+.swatch:has(:checked){outline:2px solid white;outline-offset:3px}
+.swatch:focus-within{box-shadow:0 0 0 6px #777}
+.swatch input{opacity:0;position:absolute;inset:0;margin:0;cursor:pointer}
+.swatch:has(:checked)::after{content:"";width:9px;height:5px;border-left:2px solid #111;border-bottom:2px solid #111;transform:rotate(-45deg) translateY(-1px)}
+#save{width:100%}
+#remove{font-size:14px;width:100%;margin-top:12px;min-height:32px}
+#message{margin:0 0 12px;font-size:14px}
+#message:empty,#toast:empty{display:none}
+#delete{background:#ff9c9c}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#242426;color:white;border-radius:13px;padding:11px 16px;font-size:14px;max-width:90vw;width:max-content;box-shadow:0 3px 20px black;pointer-events:none;z-index:6}
+@media(max-width:1020px){main{width:92%}.board{gap:26px 24px}.name{gap:7px}.name h2{font-size:15px}}
+@media(max-width:910px){.board{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:6vw}.tools{gap:16px}.metrics{gap:25px}}
+@media(max-width:690px){
+main{width:min(91%,490px);padding:21px 0 30px}
+.top{display:grid;grid-template-columns:1fr;gap:23px}
+.tools{grid-row:1;justify-content:space-between;margin:0;font-size:13px}
+.primary{min-height:40px;padding:0 16px}
+.metrics{gap:0;display:grid;grid-template-columns:1fr 1fr}
+.metric{font-size:13px}.metric strong{font-size:clamp(34px,10.5vw,48px)}
+#plot{height:204px;margin:12px 0 13px}
+#chart text{font-size:11px}
+#tip{top:46px}
+.divider{padding-top:18px;margin-bottom:19px}h1{font-size:19px}
+#range{font-size:12px;margin-left:7px}.legend{font-size:12px;gap:11px}.legend span{gap:5px}.legend .dot{width:11px;height:11px}
+.board{grid-template-columns:minmax(0,1fr);gap:16px}
+article+article{border-top:1px solid var(--line);padding-top:10px}
+.name{gap:8px}.name h2{font-size:16px}.details{margin-top:4px;--cell:clamp(9px,calc(7.14cqw - 10.65px),13px)}
+.controls{max-width:120px}.choices button{height:36px}
+.footer{margin-top:22px}
+}
+@media(max-width:380px){.swatch{width:23px;height:23px}.legend{gap:8px}.name h2{font-size:15px}.item{font-size:12px}}
+#gate{min-height:100vh;min-height:100svh;display:grid;place-items:center;padding:32px 22px}
+#access{width:min(100%,368px);min-width:0}
+.gateArt{display:grid;place-items:center;width:100%;height:80px;position:relative;margin-bottom:22px;isolation:isolate}
+.gateArt:before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(circle at center,#696971 1.3px,transparent 1.8px) center/13px 13px;mask-image:radial-gradient(ellipse,black,transparent 72%)}
+.padlock{height:64px;width:64px;padding:12px;border-radius:21px;background:#141416;border:1px solid #303034;stroke-width:2.5;color:white}
+#gateTitle{text-align:center;font-size:31px;letter-spacing:-1.2px}
+#guide,#gateNote{font-size:14px;text-align:center;color:#aaaab3;line-height:1.55;margin:9px 0 26px;text-wrap:pretty}
+#gateNote{font-size:12px;margin:19px auto 0;color:#96969e}
+#access input{width:100%;min-width:0;font:inherit;font-size:17px;border:1px solid #363639;border-radius:12px;background:#111113;padding:13px 14px;min-height:50px}
+#access label{margin:16px 0 7px;font-size:14px;font-weight:500}
+#access .secret{position:relative}
+#access #passcode{padding-right:68px}
+#show{position:absolute;right:4px;top:3px;font-size:13px;min-height:44px;min-width:56px;color:#c9c9d0}
+#enter{width:100%;min-height:49px;border-radius:13px;margin-top:22px;font-size:16px}
+#enter:disabled{opacity:.6;cursor:wait}
+#failure{color:#ffa4a4;font-size:14px;margin-top:16px}
+#failure:empty{display:none}
+#restore{width:100%;font-size:14px;margin-top:10px}
+.footerActions{display:flex;gap:18px;flex-wrap:wrap}
+.footerActions button{font-size:13px;min-height:36px}
+#lockNow svg{width:16px;height:16px}
+#app[inert]{opacity:.8}
+
+
+#install{margin:18px 0 6px;padding:13px 14px;line-height:1.55;border-radius:14px;text-align:left;background:#121215;color:#c9c9d0;font-size:13px}
+#install strong{display:block;color:#fff;font-size:14px;margin-bottom:4px}
+#offline{font-size:12px;text-align:center;color:#9999a1;margin-top:9px}
+#offline.ready:before{content:"";display:inline-block;height:6px;width:6px;border-radius:50%;background:#64d6ae;margin:0 6px 2px 0}
+#gateNote{margin:13px 0 0}
+#guide{margin-bottom:16px}
+@media(max-width:500px){#gate{padding:20px 22px}.gateArt{height:56px;margin-bottom:12px}.padlock{height:53px;width:53px}.gateArt:before{mask-image:radial-gradient(ellipse,black,transparent 65%)}#gateTitle{font-size:27px}}
+</style>
+</head>
+<body>
+<section id="gate" aria-labelledby="gateTitle">
+<form id="access" autocomplete="off">
+<div class="gateArt" aria-hidden="true">
+<svg viewBox="0 0 48 48" class="padlock"><rect x="10" y="20" width="28" height="22" rx="6"/><path d="M15 20v-6a9 9 0 0 1 18 0v6M24 29v4"/></svg>
+</div>
+<h1 id="gateTitle">Unlock Daymark</h1>
+<div id="install" hidden><strong>Install on your iPhone</strong>In Safari, tap Share → Add to Home Screen. Turn on Open as Web App and tap Add. Open the new icon before setting a passcode or restoring a backup.</div>
+<p id="guide">Enter your passcode to open your calendar.</p>
+<div id="importField" hidden><label for="backupFile">Daymark backup</label><input id="backupFile" type="file"></div>
+<label for="passcode">Passcode</label>
+<div class="secret"><input id="passcode" type="password" required maxlength="256" autocomplete="current-password" autocapitalize="off" spellcheck="false"><button id="show" type="button" aria-pressed="false">Show</button></div>
+<div id="repeatField" hidden><label for="repeat">Confirm passcode</label><input id="repeat" type="password" maxlength="256" autocomplete="new-password" autocapitalize="off" spellcheck="false"></div>
+<div id="failure" role="alert"></div>
+<button id="enter" class="primary" disabled>Unlock</button>
+<button id="restore" class="light" type="button" hidden>Restore encrypted backup</button>
+<p id="gateNote">Encrypted on this device</p>
+<div id="offline" role="status">Preparing offline access…</div>
+<noscript>Enable JavaScript to unlock your calendar.</noscript>
+</form>
+</section>
+
+<main id="app" hidden>
+<div class="banner" id="warning" role="alert" hidden></div>
+<div class="row top">
+<div class="metrics" aria-live="polite">
+<div class="metric"><span id="todayLabel">Today</span><strong id="score">—</strong></div>
+<div class="metric">3-month average<strong id="average">—</strong></div>
+</div>
+<div class="tools"><button id="lockNow" class="light"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 1 1 8 0v3"/></svg>Lock</button><button class="primary" id="add"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg>Add skill</button></div>
+</div>
+<div id="plot" tabindex="0" role="slider" aria-label="Three months of daily weighted completion. Use arrow keys for details." aria-valuemin="1">
+<svg id="chart" aria-hidden="true"></svg><div id="tip" hidden></div>
+</div>
+<div class="row divider"><h1>Skills<span id="range">3 months</span></h1>
+<div class="legend"><span><i class="dot"></i>Off</span><span><i class="dot half"></i>1/2</span><span><i class="dot full"></i>Full</span></div></div>
+<div class="board" id="board"></div>
+<div class="row footer"><div class="hint" id="hint"></div><div class="footerActions"><button class="light" id="samples" hidden></button><button class="light" id="backup" title="Restore in a fresh browser with your passcode">Download encrypted backup</button></div></div>
+<noscript>Enable JavaScript to use this calendar.</noscript>
+</main>
+<dialog id="editor" aria-labelledby="editorTitle">
+<form id="form" autocomplete="off">
+<div class="row"><h2 id="editorTitle">Add skill</h2><button class="round" type="button" aria-label="Close" id="cancel">✕</button></div>
+<label for="skill">Skill name</label>
+<input maxlength="32" id="skill" type="text" spellcheck="false" autocorrect="off" placeholder="e.g. Practice guitar" required autofocus>
+<label for="weight">Weight</label>
+<input type="number" id="weight" min="0.01" max="999999" step="0.01" inputmode="decimal" value="1" required aria-describedby="weightHelp">
+<p id="weightHelp">Full earns this many points. 1/2 earns half. Changes start today.</p>
+<fieldset><legend>Color</legend><div id="palette"></div></fieldset>
+<div id="message" role="alert"></div>
+<button class="primary" id="save">Add skill</button>
+<button type="button" id="remove">Archive skill</button>
+</form>
+</dialog>
+<dialog id="confirm" aria-labelledby="removeTitle">
+<h2 id="removeTitle"></h2><p>This skill will stop counting today. Earlier scores and history will stay intact.</p>
+<div class="row"><button id="keep" class="light">Cancel</button><button id="delete" class="primary">Archive</button></div>
+</dialog>
+<div role="status" id="toast"></div>
+<script>'use strict';
+(() => {
+const $ = id => document.getElementById(id);
+const palette = {Mint:'#64d6ae',Apricot:'#ffae70',Iris:'#a3a3ff',Rose:'#ff91ad',Sky:'#77c8fb',Honey:'#efd05e',Lime:'#aedc76',Orchid:'#d4a1f9'};
+const icons = {
+  book:'M12 6c-3-2-6-2.5-10-1.5V19c4-1 7-.5 10 1.5 3-2 6-2.5 10-1.5V4.5C18 3.5 15 4 12 6Zm0 0v14',
+  gym:'M6 5H3v14h3zM21 5h-3v14h3zM6 8v8h2V8zM18 8v8h-2V8zM8 12h8M1 12h2m18 0h2',
+  code:'m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16',
+  goal:'M21 12a9 9 0 1 1-9-9m5 9a5 5 0 1 1-5-5m0 5L21 3m-4 4V3l2-2v4h4l-2 2z',
+  next:'M4 5v14l10-7zM19 5v14',
+  back:'M9 5l-6 6 6 6M3 11h11a6 6 0 0 1 6 6v2',
+  calendar:'M7 3v4m10-4v4M3 10h18M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z',
+  lock:'M5 10h14v11H5zM8 10V7a4 4 0 1 1 8 0v3m4 5v2',
+  edit:'M3 21l5-1L21 7l-4-4L4 16zM14 6l4 4'
+};
+const icon = name => '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+(Object.hasOwn(icons,name)?icons[name]:icons.goal)+'"/></svg>';
+const states = ['Off','1/2','Full'];
+const storageKey='daymark.calendar.v1';
+const dateKey = date => [date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');
+const today = () => dateKey(new Date());
+const date = d => new Date(d+'T12:00:00');
+function move(d,n) {
+  const next=date(d);
+  next.setDate(next.getDate()+n);
+  return dateKey(next);
+}
+const fmt=(d,options)=>date(d).toLocaleDateString('en-US',options);
+const short=d=>fmt(d,{month:'short',day:'numeric'});
+const long=d=>fmt(d,{weekday:'long',month:'long',day:'numeric',year:'numeric'});
+const uid=()=>Array.from(crypto.getRandomValues(new Uint32Array(3)),n=>n.toString(16)).join('-');
+const escapeText = text => {const el=document.createElement('span');el.textContent=text;return el.innerHTML};
+let actual=today(),sampleVisible=false,editing=null,stored=null,data=null,alarm,notifyTimer;
+const displayed=()=>actual;
+const current=()=>data;
+function notify(msg){
+  clearTimeout(notifyTimer);$('toast').textContent=msg;
+  notifyTimer=setTimeout(()=>{$('toast').textContent=''},2400);
+}
+
+function warn(text){$('warning').textContent=text;$('warning').hidden=false}
+function parse(raw) {
+  const list=JSON.parse(raw);
+  if(!Array.isArray(list) || !list.every(s=>s && typeof s.id==='string' && typeof s.name==='string' &&
+    Object.hasOwn(palette,s.color) && typeof s.created==='string' && s.days && typeof s.days==='object' &&
+    (!s.weights||Object.entries(s.weights).every(([key,w])=>/^\d{4}-\d{2}-\d{2}$/.test(key)&&Number.isFinite(w)&&w>0&&w<=999999)) &&
+    Object.values(s.days).every(v=>[0,1,2].includes(v)))) throw Error();
+  return list;
+}
+const bytes = n => crypto.getRandomValues(new Uint8Array(n));
+const encoder = new TextEncoder();
+const context = encoder.encode('daymark.calendar:1');
+const decode = value => Uint8Array.from(atob(value), c=>c.charCodeAt(0));
+function encode(value){
+  let binary='';
+  for(const x of value)binary+=String.fromCharCode(x);
+  return btoa(binary);
+}
+const read=()=>localStorage.getItem(storageKey);
+let salt=null,vaultKey=null,generation=0,mode='',busy=false,timeout,expires=0;
+const isLegacy=raw=>raw!==null && raw.trimStart().startsWith('[');
+async function derive(passphrase,s){
+  const base=await crypto.subtle.importKey('raw',encoder.encode(passphrase),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',iterations:600000,salt:s},base,
+    {name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+}
+async function encrypt(key,s,payload){
+  const iv=bytes(12);
+  const result=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:context},key,encoder.encode(JSON.stringify(payload)));
+  return JSON.stringify({format:'daymark-1',salt:encode(s),iv:encode(iv),data:encode(new Uint8Array(result))});
+}
+async function decrypt(key,envelope){
+  const iv=decode(envelope.iv);
+  if(envelope.format!=='daymark-1'||iv.length!==12)throw Error();
+  const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv,additionalData:context},key,decode(envelope.data));
+  const payload=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(plain));
+  parse(JSON.stringify(payload.skills));
+  if(typeof payload.samples!=='boolean')throw Error();
+  return payload;
+}
+function showGate(message='',restore=false){
+  generation++;
+  clearTimeout(alarm);clearTimeout(timeout);clearTimeout(notifyTimer);
+  expires=0;busy=false;
+  vaultKey=salt=data=stored=editing=null;
+  sampleVisible=false;
+  $('app').hidden=true;
+  $('app').inert=false;
+  $('editor').close();$('confirm').close();$('form').reset();
+  $('removeTitle').textContent=$('toast').textContent=$('message').textContent='';
+  $('palette').replaceChildren();
+  series=[];points=[];hideDetails();
+  chart.replaceChildren();tip.replaceChildren();
+  plot.removeAttribute('aria-valuetext');plot.removeAttribute('aria-valuenow');
+  $('board').replaceChildren();
+  $('average').title=$('score').textContent=$('average').textContent='';
+  $('warning').hidden=true;
+  $('access').reset();
+  $('gate').hidden=false;
+  $('passcode').type=$('repeat').type='password';
+  $('passcode').value=$('repeat').value='';
+  $('show').textContent='Show';
+  $('show').setAttribute('aria-pressed','false');
+  $('enter').disabled=true;
+  $('failure').textContent=message;
+  if(!window.isSecureContext||!crypto.subtle||window.top!==window.self){
+    $('failure').textContent='Open this file directly in Chrome with Web Crypto enabled.';
+    return;
+  }
+  let raw;
+  try{raw=read()}catch{
+    $('failure').textContent='Allow browser storage to open Daymark.';
+    return;
+  }
+  const hasOld=isLegacy(raw);
+  mode=raw===null?(restore?'restore':'create'):hasOld?'create':'unlock';
+  const setup=mode==='create';
+  $('gateTitle').textContent=setup?'Create your passcode':mode==='restore'?'Restore Daymark':'Unlock Daymark';
+  $('guide').textContent=setup?'Use at least 8 characters. A long, unique passphrase is stronger. There’s no passcode reset.':
+    mode==='restore'?'Choose an encrypted backup and enter its original passcode.':'Enter your passcode to open your calendar.';
+  $('passcode').autocomplete=setup?'new-password':'current-password';
+  $('repeatField').hidden=!setup;
+  $('repeat').required=setup;
+  $('importField').hidden=mode!=='restore';
+  $('backupFile').required=mode==='restore';
+  $('restore').hidden=raw!==null;
+  $('restore').textContent=mode==='restore'?'Back to setup':'Restore encrypted backup';
+  $('enter').textContent=setup?'Encrypt and open':mode==='restore'?'Restore and open':'Unlock';
+  $('gateNote').textContent=hasOld?'Your saved skills and history will be encrypted in this browser. Sample skills start hidden.':
+    setup?'Your calendar stays encrypted in this browser.':'Encrypted on this device';
+  $('enter').disabled=false;
+}
+$('restore').onclick=()=>showGate('',mode!=='restore');
+$('show').onclick=()=>{
+  const show=$('passcode').type==='password';
+  $('passcode').type=$('repeat').type=show?'text':'password';
+  $('show').textContent=show?'Hide':'Show';
+  $('show').setAttribute('aria-pressed',String(show));
+};
+function lock(message=''){
+  showGate(message);
+}
+function touch(){
+  if(!vaultKey)return;
+  if(expires && Date.now()>=expires){lock();return}
+  clearTimeout(timeout);
+  expires=Date.now()+120000;
+  timeout=setTimeout(()=>lock(),120000);
+}
+$('access').onsubmit=async event=>{
+  event.preventDefault();
+  if($('enter').disabled||document.hidden)return;
+  const code=$('passcode').value, setup=mode==='create',g=generation;
+  if(setup && code.trim().length<8){
+    $('failure').textContent='Choose at least 8 characters.';return;
+  }
+  if(setup && code!==$('repeat').value){
+    $('failure').textContent='Passcodes don’t match. Enter them again.';return;
+  }
+  $('enter').disabled=true;
+  $('failure').textContent='';
+  const label=$('enter').textContent;
+  $('enter').textContent=setup?'Encrypting…':'Unlocking…';
+  let failure='Could not open browser storage. No changes were saved.';
+  try{
+    const original=read();
+    if((mode==='unlock')!==(original!==null&&!isLegacy(original))||(mode==='restore'&&original!==null)){
+      return showGate('Calendar changed in another tab. Try again.');
+    }
+    let raw=original,s,k,payload;
+    if(setup){
+      failure='Could not encrypt the calendar. Your saved data is unchanged.';
+      const skills=original===null?[]:parse(original);
+      payload={skills,samples:false};
+      s=bytes(16);
+      k=await derive(code,s);
+      raw=await encrypt(k,s,payload);
+      // Verify the entire round trip before replacing any legacy plaintext.
+      const verified=await decrypt(k,JSON.parse(raw));
+      if(JSON.stringify(verified)!==JSON.stringify(payload))throw Error();
+    }else{
+      failure='Incorrect passcode or damaged calendar.';
+      if(mode==='restore'){
+        const file=$('backupFile').files[0];
+        if(!file||file.size>7000000)throw Error();
+        raw=await file.text();
+      }
+      const envelope=JSON.parse(raw);
+      s=decode(envelope.salt);
+      if(envelope.format!=='daymark-1'||s.length!==16)throw Error();
+      k=await derive(code,s);
+      payload=await decrypt(k,envelope);
+      if(mode==='restore')raw=await encrypt(k,s,payload);
+    }
+    if(g!==generation||document.hidden)return;
+    failure='Unable to save. Check your browser storage.';
+    if(original!==read())return showGate('Calendar changed in another tab. Try again.');
+    if(mode!=='unlock')localStorage.setItem(storageKey,raw);
+    $('access').reset();$('passcode').value=$('repeat').value='';
+    $('passcode').type=$('repeat').type='password';
+    stored=raw;vaultKey=k;salt=s;data=payload.skills;sampleVisible=payload.samples;
+    $('gate').hidden=true;$('app').hidden=false;
+    actual=dayBoundary();render();schedule();refresh();touch();
+  }catch{
+    if(g!==generation)return;
+    if(vaultKey)return showGate('Calendar saved. Unlock again to continue.');
+    $('passcode').value=$('repeat').value='';
+    $('failure').textContent=failure;
+    $('enter').textContent=label;
+    $('enter').disabled=false;
+  }
+};
+async function update(list,samples=sampleVisible){
+  if(!vaultKey||busy||refresh())return false;
+  const g=generation;
+  busy=true;$('app').inert=true;
+  try{
+    const encoded=await encrypt(vaultKey,salt,{skills:list,samples});
+    if(g!==generation||!vaultKey||refresh())return false;
+    if(stored!==read()){lock('Updated in another tab. Unlock again.');return false}
+    localStorage.setItem(storageKey,encoded);
+    stored=encoded;data=list;sampleVisible=samples;
+    render();return true;
+  }catch{
+    if(g===generation)warn('Could not save. Check browser storage and try again.');
+    return false;
+  }finally{if(g===generation){busy=false;$('app').inert=false}}
+}
+$('lockNow').onclick=()=>lock();
+$('samples').onclick=()=>update(data,!sampleVisible);
+$('backup').onclick=()=>{
+  if(!vaultKey||busy)return;
+  const url=URL.createObjectURL(new Blob([stored],{type:'application/octet-stream'}));
+  const a=document.createElement('a');
+  a.href=url;a.download='Daymark-'+today()+'.daymark';document.body.append(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),60000);
+};
+for(const ev of ['keydown','pointerdown','scroll','input'])addEventListener(ev,touch,{passive:true,capture:true});
+addEventListener('storage',e=>{
+  if(e.key===storageKey||e.key===null)lock('Calendar changed in another tab.');
+});
+addEventListener('pagehide',()=>lock());
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden && (vaultKey||$('passcode').value||$('repeat').value||$('enter').disabled))lock();
+});
+
+// Never reopen a prior date if the machine clock moves backwards.
+const latestKey=storageKey+'.latest';
+function dayBoundary(){
+  const real=today();
+  let latest=actual;
+  try{
+    const saved=localStorage.getItem(latestKey);
+    if(saved && /^\d{4}-\d{2}-\d{2}$/.test(saved) && saved>latest)latest=saved;
+    if(!saved || real>saved)localStorage.setItem(latestKey,real);
+  }catch{}
+  return real<latest?latest:real;
+}
+function schedule(){
+  clearTimeout(alarm);
+  const now=new Date();
+  const midnight=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1);
+  alarm=setTimeout(()=>{refresh();schedule()},Math.max(50,midnight-now+35));
+}
+function refresh(){
+  if(!vaultKey)return true;
+  const now=dayBoundary();
+  if(actual===now){
+    if(now>today()){
+      warn('The device date moved backwards. Editing is locked until the date catches up.');
+      return true;
+    }
+    return false;
+  }
+  actual=now;
+  $('editor').close();$('confirm').close();
+  render(); schedule();
+  notify('A new day has started. Earlier days are locked.');
+  return true;
+}
+async function setToday(id,boundDay,status){
+  if(refresh() || boundDay!==displayed())return;
+  const list=structuredClone(current());
+  const s=list.find(x=>x.id===id);
+  if(!s || !active(s,boundDay) || ![0,1,2].includes(status))return;
+  s.days[boundDay]=status;
+  if(await update(list)){
+    const idx=list.filter(item=>active(item,boundDay)).indexOf(s);
+    const card=$('board').children[idx];
+    card.querySelectorAll('.choices button')[status].focus({preventScroll:true});
+    notify(s.name+' · '+states[status]);
+  }
+}
+// Legacy skills start equally weighted. Each date stores only changes that start then.
+function weightAt(s,d){
+  let day='',weight=1;
+  for(const [when,w] of Object.entries(s.weights||{})){
+    if(when<=d && when>day){day=when;weight=w}
+  }
+  return weight;
+}
+const active=(s,d)=>(!s.sample||sampleVisible)&&s.created<=d && (!s.archived || s.archived>d);
+const number=n=>String(Number(n.toFixed(3)));
+const pct=n=>n===null?'—':Number(n.toFixed(1))+'%';
+const metric=n=>n===null?'—':Number(n.toFixed(1))+'<small>%</small>';
+function breakdown(d){
+  // Count in thousandths of a point for exact half-credit on decimal weights.
+  let earned=0,possible=0;
+  const rows=current().filter(s=>active(s,d)).map(s=>{
+    const units=Math.round(weightAt(s,d)*100);
+    const state=s.days[d]??0;
+    const points=units*state*5;
+    earned+=points;
+    possible+=units*10;
+    return {name:s.name,color:palette[s.color],weight:units/100,state,points:points/1000};
+  });
+  return {d,rows,earned:earned/1000,possible:possible/1000,value:possible?100*earned/possible:null};
+}
+let series=[],points=[],pin=null,selected=null,plotX=0,stepX=1;
+const plot=$('plot'), tip=$('tip'),chart=$('chart');
+// Include today and exclude the matching date three months ago.
+// Clamp month ends before iterating in local calendar days, including DST.
+function threeMonths(end){
+  const d=date(end), day=d.getDate();
+  d.setDate(1);
+  d.setMonth(d.getMonth()-3);
+  const lastDay=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();
+  d.setDate(Math.min(day,lastDay)+1);
+  const days=[];
+  while(dateKey(d)<=end){
+    days.push(dateKey(d));
+    d.setDate(d.getDate()+1);
+  }
+  return days;
+}
+function updateGraph(days){
+  series=days.map(breakdown);
+  plot.setAttribute('aria-valuemax',series.length);
+  const values=series.map(s=>s.value).filter(n=>n!==null);
+  const average=values.length?values.reduce((a,b)=>a+b,0)/values.length:null;
+  $('score').innerHTML=metric(series.at(-1).value);
+  $('average').innerHTML=metric(average);
+  $('average').title='Average of '+values.length+' days with active skills';
+  $('todayLabel').textContent='Today';
+  hideDetails();draw();
+}
+function draw(){
+  if(!series.length)return;
+  const width=plot.clientWidth,height=plot.clientHeight;
+  if(!width||!height)return;
+  const mobile=width<550;
+  const left=mobile?38:51, right=width-(mobile?16:23), top=16,bottom=height-36;
+  const y=n=>bottom-(bottom-top)*n/100;
+  const last=series.length-1;
+  plotX=left;stepX=(right-left)/last;
+  points=series.map(({value},i)=>({x:left+stepX*i,y:value===null?null:y(value)}));
+  const shapes=['<defs><linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".115"/><stop offset="1" stop-color="#fff" stop-opacity=".005"/></linearGradient></defs>'];
+  for(const n of [0,25,50,75,100]){
+    shapes.push(`<text x="${left-10}" y="${y(n)+4}" text-anchor="end">${n}%</text><path stroke="#29292c" d="M${left} ${y(n)}H${right}" stroke-width="1"/>`);
+  }
+  const intervals=mobile?3:width<840?5:7;
+  const ticks=Array.from({length:intervals+1},(_,i)=>Math.round(last*i/intervals));
+  for(const i of ticks){
+    shapes.push(`<text x="${points[i].x}" y="${height-8}" text-anchor="${i===last?'end':'middle'}">${short(series[i].d)}</text>`);
+  }
+  let group=[];
+  function finish(){
+    if(!group.length)return;
+    const line='M'+group.map(p=>p.x+' '+p.y).join('L');
+    if(group.length>1){
+      shapes.push(`<path d="${line} V${bottom} H${group[0].x}Z" fill="url(#fade)"/><path d="${line}" stroke="#fff" stroke-width="${mobile?1.4:1.9}" stroke-linejoin="round"/>`);
+    }
+    group=[];
+  }
+  for(const p of points){if(p.y===null)finish();else group.push(p)}
+  finish();
+  const first=points.findIndex(p=>p.y!==null);
+  if(first>0 && points[first].x-left>138)shapes.push(`<text x="${(left+points[first].x)/2}" y="${y(62.5)+4}" text-anchor="middle">No earlier entries</text>`);
+  if(!points.some(p=>p.y!==null))shapes.push(`<text x="${(left+right)/2}" y="${y(62.5)+4}" text-anchor="middle">Add a skill to start tracking</text>`);
+  points.forEach(({x,y},i)=>{
+    if(y===null)return;
+    if(i===last)shapes.push(`<circle cx="${x}" cy="${y}" r="8" fill="#ffffff31"/>`);
+    shapes.push(`<circle cx="${x}" cy="${y}" r="${i===last?4:mobile?1:1.8}" fill="white"/>`);
+  });
+  shapes.push(`<g id="marker" visibility="hidden"><path d="M0 ${top}V${bottom}" stroke="#999" stroke-dasharray="3 4"/><circle r="5" stroke="white" stroke-width="2" fill="#000"/></g>`);
+  chart.innerHTML=shapes.join('');
+  setAccessible(selected??last);
+  if(selected!==null)showDetails(selected);
+}
+function setAccessible(i){
+  const s=series[i];
+  plot.setAttribute('aria-valuenow',i+1);
+  plot.setAttribute('aria-valuetext',long(s.d)+', '+(s.value===null?'No active skills':pct(s.value)+', '+s.rows.map(r=>r.name+' '+number(r.points)+' of '+number(r.weight)).join(', ')));
+}
+function showDetails(i){
+  selected=i;
+  const s=series[i],p=points[i];
+  setAccessible(i);
+  const marker=$('marker');
+  marker.setAttribute('visibility','visible');
+  marker.setAttribute('transform','translate('+p.x+' 0)');
+  const circle=marker.querySelector('circle');
+  circle.setAttribute('cy',p.y??0);circle.setAttribute('visibility',p.y===null?'hidden':'visible');
+  tip.innerHTML=`<div class="row"><span>${fmt(s.d,{weekday:'short',month:'short',day:'numeric'})}</span><strong>${pct(s.value)}</strong></div>
+    <div class="total">${s.possible?number(s.earned)+' / '+number(s.possible)+' points':'No active skills'}</div>`+
+    s.rows.map(r=>`<div class="item"><i style="background:${r.color}"></i><b>${escapeText(r.name)}</b><small>${states[r.state]}</small><span class="score">${number(r.points)} / ${number(r.weight)}</span></div>`).join('');
+  tip.hidden=false;
+  const w=tip.offsetWidth,limit=plot.clientWidth-w;
+  const x=p.x+w+19<=plot.clientWidth?p.x+18:p.x-w-18;
+  tip.style.left=Math.min(limit,Math.max(0,x))+'px';
+  tip.style.top=(plot.clientWidth<650?plot.clientHeight-28:3)+'px';
+}
+function hideDetails(){
+  selected=pin=null;tip.hidden=true;
+  $('marker')?.setAttribute('visibility','hidden');
+  if(series.length)setAccessible(series.length-1);
+}
+const nearest=ev=>Math.max(0,Math.min(series.length-1,Math.round((ev.clientX-plot.getBoundingClientRect().left-plotX)/stepX)));
+let dragStart=null,scrubbing=false;
+plot.onpointerdown=e=>{
+  dragStart=e.pointerType==='touch'&&!tip.contains(e.target)?e.clientX:null;
+  scrubbing=false;
+};
+plot.onpointercancel=()=>{dragStart=null;scrubbing=false};
+plot.onpointerup=()=>{dragStart=null};
+plot.onpointermove=event=>{
+  if(dragStart!==null && event.pointerType==='touch'){
+    if(Math.abs(event.clientX-dragStart)>4)scrubbing=true;
+    if(scrubbing&&pin!==nearest(event)){pin=nearest(event);showDetails(pin)}
+    return;
+  }
+  if(pin!==null || event.pointerType==='touch'||tip.contains(event.target))return;
+  const i=nearest(event);
+  if(i!==selected)showDetails(i);
+};
+plot.onpointerleave=()=>{if(pin===null)hideDetails()};
+plot.onclick=event=>{
+  if(scrubbing){scrubbing=false;return}
+  if(tip.contains(event.target))return;
+  const i=nearest(event);
+  if(i===pin)hideDetails();else {pin=i;showDetails(i)}
+};
+plot.onkeydown=e=>{
+  const last=series.length-1,i=selected??last;
+  const keys={ArrowRight:Math.min(last,i+1),ArrowLeft:Math.max(0,i-1),Home:0,End:last,Enter:i,' ':i};
+  if(e.key==='Escape')return hideDetails();
+  if(Object.hasOwn(keys,e.key)){e.preventDefault();pin=keys[e.key];showDetails(pin)}
+};
+plot.onfocus=e=>{if(plot.matches(':focus-visible')&&selected===null)showDetails(series.length-1)};
+plot.onblur=()=>{if(pin===null)hideDetails()};
+document.addEventListener('pointerdown',e=>{if(!plot.contains(e.target))hideDetails()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')hideDetails()});
+new ResizeObserver(draw).observe(plot);
+
+function cardFor(s,days){
+  const end=days.at(-1),selected=s.days[end]??0;
+  const card=document.createElement('article');
+  card.style.setProperty('--c',palette[s.color]);
+  const week=days.slice(-7).map(d=>'<span>'+fmt(d,{weekday:'narrow'})+'</span>').join('');
+  const cells=days.map(d=>{
+    const before=d<s.created,state=s.days[d]??0;
+    const label=long(d)+' · '+(before?'Before tracking':states[state]+' · '+number(weightAt(s,d)*state/2)+' / '+number(weightAt(s,d)))+(d===end?' · Today':' · Locked');
+    return `<div class="day ${before?'before':['','partial','on'][state]}${d===end?' today':''}" role="img" aria-label="${label}" title="${label}"></div>`;
+  });
+  const blanks=(7-days.length%7)%7;
+  const earlier='<i aria-hidden="true"></i>'.repeat(blanks)+cells.slice(0,-49).join('');
+  const recent=cells.slice(-49).join('');
+  card.innerHTML=`<div class="row"><div class="name">${icon(s.graphic)}<h2>${escapeText(s.name)}</h2></div><button class="round edit" title="Edit skill"><span class="weight">Weight <b>${number(weightAt(s,end))}</b></span>${icon('edit')}</button></div>
+    <div class="details"><div class="heat"><div class="week" aria-hidden="true">${week}</div><div class="calendar"><div class="weeks">${earlier}</div><div class="weeks">${recent}</div></div></div>
+    <div class="controls">
+    <div class="choices" role="group">${states.map((state,i)=>`<button aria-pressed="${selected===i}"><i class="dot ${['','half','full'][i]}" aria-hidden="true"></i>${state}<svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 12 5 5L20 6"/></svg></button>`).join('')}</div></div></div>`;
+  const edit=card.querySelector('.edit');
+  edit.setAttribute('aria-label','Edit '+s.name);
+  edit.onclick=()=>openEditor(s);
+  card.querySelector('.choices').setAttribute('aria-label',s.name+' completion');
+  card.querySelectorAll('.choices button').forEach((btn,i)=>btn.onclick=()=>setToday(s.id,end,i));
+  return card;
+}
+function render(){
+  const end=displayed();
+  const days=threeMonths(end);
+  $('range').title=short(days[0])+' – '+short(end);
+  const skills=current().filter(s=>active(s,end));
+  $('hint').innerHTML=icon('lock')+'Encrypted locally · Locks after 2 minutes or when hidden';
+  $('samples').hidden=!data.some(s=>s.sample);
+  $('samples').textContent=sampleVisible?'Hide sample skills':'Show sample skills';
+  $('board').replaceChildren(...skills.map(s=>cardFor(s,days)));
+  if(!skills.length)$('board').innerHTML='<div class="empty">Add your first skill to start tracking.</div>';
+  updateGraph(days);
+}
+
+function openEditor(skill){
+  if(refresh())return;
+  editing=skill?.id??null;
+  $('editorTitle').textContent=skill?'Edit skill':'Add skill';
+  $('skill').value=skill?.name||'';
+  $('weight').value=skill?weightAt(skill,displayed()):1;
+  $('weightHelp').textContent='Full earns this many points. 1/2 earns half. Changes start today.';
+  $('remove').hidden=!skill;
+  $('save').textContent=skill?'Save changes':'Add skill';
+  $('message').textContent='';
+  const colors=Object.keys(palette);
+  const chosen=skill?.color||colors.find(color=>!current().some(s=>active(s,actual)&&s.color===color))||colors[0];
+  $('palette').innerHTML=colors.map(color=>`<label title="${color}" class="swatch" style="--c:${palette[color]}"><input type="radio" name="color" value="${color}" aria-label="${color}" ${chosen===color?'checked':''}></label>`).join('');
+  $('editor').showModal();
+  $('skill').focus();
+}
+$('form').onsubmit=async event=>{
+  event.preventDefault();
+  if(refresh())return;
+  const name=$('skill').value.trim(),color=new FormData($('form')).get('color');
+  const weight=$('weight').valueAsNumber;
+  if(!Number.isFinite(weight)||weight<0.01||weight>999999||!Object.hasOwn(palette,color))return;
+  if(!name){$('message').textContent='Enter a skill name.';return}
+  const list=structuredClone(current());
+  if(list.some(s=>active(s,displayed())&&s.id!==editing&&s.name.toLowerCase()===name.toLowerCase())){
+    $('message').textContent='This name is already in use.';return;
+  }
+  if(editing){
+    const s=list.find(s=>s.id===editing);
+    if(!s){$('editor').close();return}
+    if(weightAt(s,displayed())!==weight)s.weights={...s.weights,[displayed()]:weight};
+    s.name=name;s.color=color;
+  }else{
+    list.unshift({name,color,weights:{[displayed()]:weight},id:uid(),created:displayed(),days:{},graphic:'goal'});
+  }
+  $('editor').close();
+  if(await update(list)){
+    notify(editing?'Skill updated':name+' added');
+    if(!editing)$('board').firstElementChild.scrollIntoView({block:'nearest'});
+  }
+};
+$('add').onclick=()=>openEditor();
+$('cancel').onclick=()=>$('editor').close();
+$('remove').onclick=()=>{
+  const s=current().find(s=>s.id===editing);
+  if(!s)return;
+  $('removeTitle').textContent='Archive '+s.name+'?';
+  $('confirm').showModal();
+};
+$('keep').onclick=()=>$('confirm').close();
+$('delete').onclick=async()=>{
+  if(refresh())return;
+  $('confirm').close();$('editor').close();
+  const list=structuredClone(current());
+  const skill=list.find(s=>s.id===editing);
+  if(!skill)return;
+  skill.archived=displayed();
+  if(await update(list))notify('Skill archived');
+};
+showGate();
+setInterval(refresh,15000);
+for(const event of ['pageshow','focus'])addEventListener(event,()=>{if(vaultKey){if(Date.now()>=expires)lock();else refresh()}});
+})();
+
+(() => {
+  const status=document.getElementById('offline');
+  const install=document.getElementById('install');
+  const phone=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  const installed=navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+  install.hidden=!phone || installed;
+  if(!('serviceWorker' in navigator)){
+    status.textContent='Offline mode unavailable in this browser';
+    return;
+  }
+  navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'})
+  .then(()=>navigator.serviceWorker.ready)
+  .then(()=>{
+    status.textContent='Offline ready';
+    status.classList.add('ready');
+  }).catch(()=>{status.textContent='Offline setup failed. Reopen while online.'});
+})();
+</script>
+</body>
+</html>
