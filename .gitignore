@@ -1,0 +1,13 @@
+# Local credentials and private data
+.env
+.env.*
+*.key
+*.pem
+*.p12
+secrets.*
+credentials*.json
+*.vault
+*.csv
+*.log
+backups/
+node_modules/
